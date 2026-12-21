@@ -236,10 +236,30 @@ The layer and split selection must match the archives kept in the archive
 directory. `--keep-archives` and `--mount` are separate workflows and cannot be
 used in the same command.
 
+## Updating an existing download
+
+When a dataset update is published, update an existing download in place instead
+of downloading the dataset again:
+
+```bash
+fzi-aura-update /data/fzi-aura
+```
+
+Use `--dry-run` to check what would change without modifying any files:
+
+```bash
+fzi-aura-update /data/fzi-aura --dry-run
+```
+
+If you mount archives with `--mount`, unmount the mount point first, run
+`fzi-aura-update` on the archive directory (not the mount point), and mount it
+again afterwards.
+
 ## Command reference
 
 Run the CLI help for the full option list:
 
 ```bash
 fzi-aura-download --help
+fzi-aura-update --help
 ```

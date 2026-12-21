@@ -88,6 +88,20 @@ export FZI_AURA_ROOT=/data/fzi-aura
 See [Downloading FZI-AURA](https://github.com/fzi-forschungszentrum-informatik/fzi-aura-sdk/blob/main/docs/downloading.md) for layer selection, archive
 retention, verification, parallel extraction, and archive mounting.
 
+## Update an existing 1.0.1 download
+
+If you already have FZI-AURA 1.0.1, you can update it in place without
+re-downloading the dataset (797 MB download). This works whether you kept the
+TAR archives or deleted them after extraction.
+
+```bash
+python -m pip install -U "fzi-aura[download]>=1.0.2"
+fzi-aura-update /data/fzi-aura
+```
+
+Replace `/data/fzi-aura` with your dataset directory (the one containing
+`scenes/` or `chunks/`).
+
 ## Quickstart
 
 ```python

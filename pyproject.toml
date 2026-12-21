@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "fzi-aura"
-version = "1.0.1"
+version = "1.0.2"
 description = "Python SDK for the FZI-AURA dataset."
 readme = "README.md"
 requires-python = ">=3.8"
@@ -54,6 +54,7 @@ fzi-aura-validate = "fzi_aura.cli.validate:main"
 fzi-aura-stats = "fzi_aura.cli.stats:main"
 fzi-aura-pcd-schema-stats = "fzi_aura.cli.pcd_schema_stats:main"
 fzi-aura-download = "fzi_aura.download:main"
+fzi-aura-update = "fzi_aura.update:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

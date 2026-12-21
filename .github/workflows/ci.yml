@@ -116,31 +116,37 @@ jobs:
             python: "3.8"
             numpy_spec: "numpy>=1.22,<2"
             pandas_spec: "pandas>=1.5,<2"
+            pyarrow_spec: "pyarrow"
 
           - label: "Python 3.8: NumPy 1 / pandas 2"
             python: "3.8"
             numpy_spec: "numpy>=1.22,<2"
             pandas_spec: "pandas>=2,<2.1"
+            pyarrow_spec: "pyarrow"
 
           - label: "NumPy 1 / pandas 2"
             python: "3.12"
             numpy_spec: "numpy>=1.26,<2"
             pandas_spec: "pandas>=2,<3"
+            pyarrow_spec: "pyarrow<26"
 
           - label: "NumPy 2 / pandas 2"
             python: "3.12"
             numpy_spec: "numpy>=2,<3"
             pandas_spec: "pandas>=2,<3"
+            pyarrow_spec: "pyarrow"
 
           - label: "NumPy 1 / pandas 3"
             python: "3.12"
             numpy_spec: "numpy>=1.26,<2"
             pandas_spec: "pandas>=3,<4"
+            pyarrow_spec: "pyarrow<26"
 
           - label: "NumPy 2 / pandas 3"
             python: "3.12"
             numpy_spec: "numpy>=2,<3"
             pandas_spec: "pandas>=3,<4"
+            pyarrow_spec: "pyarrow"
 
     steps:
       - name: Install system dependencies
@@ -161,8 +167,9 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install \
             "${{ matrix.numpy_spec }}" \
-            "${{ matrix.pandas_spec }}"
-          python -m pip install -e ".[dev]"
+            "${{ matrix.pandas_spec }}" \
+            "${{ matrix.pyarrow_spec }}" \
+            -e ".[dev]"
 
       - name: Show resolved versions
         run: |
