@@ -14,6 +14,7 @@ from fzi_aura.contract import PUBLIC_FORMAT_VERSION
 from fzi_aura.errors import CalibrationError, SplitError
 from fzi_aura.io import iter_jsonl_binary, resolve_scene_path
 from fzi_aura.pointcloud import read_pcd_header
+from fzi_aura.scene import TRAFFIC_LIGHTS_PATH
 
 CANONICAL_EGO_POSES = "ego/poses.parquet"
 CANONICAL_VEHICLE_SIGNALS = "ego/vehicle_signals.parquet"
@@ -456,6 +457,51 @@ def _validate_sensor_box_coverage(
         )
 
 
+def _validate_traffic_lights(
+    scene, samples: list[dict], scene_doc: dict, errors: list[str]
+) -> None:
+    declared = {}
+    for sample in samples:
+        labels = sample.get("labels", {})
+        if not isinstance(labels, dict):
+            continue
+        counts = labels.get("traffic_light_counts", {})
+        if not isinstance(counts, dict):
+            errors.append(
+                f"{scene.scene_id} frame {sample.get('frame_index', '?')}: "
+                "labels.traffic_light_counts must be an object"
+            )
+            continue
+        for camera_id, count in counts.items():
+            declared[sample.get("frame_index"), camera_id] = count
+
+    paths = scene_doc.get("paths", {})
+    expected_path = TRAFFIC_LIGHTS_PATH.as_posix() if declared else None
+    if isinstance(paths, dict) and paths.get("traffic_lights") != expected_path:
+        errors.append(
+            f"{scene.path / 'scene.json'}: paths.traffic_lights does not match annotation coverage"
+        )
+    if not declared:
+        return
+    path = _scene_file(scene, expected_path, "traffic lights", errors)
+    if path is None:
+        return
+
+    found = {}
+    try:
+        for line_number, _, _, row in iter_jsonl_binary(path):
+            key = row["frame_index"], row["camera_id"]
+            if key in found:
+                errors.append(f"{path}:{line_number}: duplicate row for {key}")
+            found[key] = len(row["boxes"])
+    except (KeyError, TypeError, ValueError) as exc:
+        errors.append(f"{path}: unreadable traffic-light file: {exc}")
+        return
+    # Images without any annotation have no row.
+    if {**dict.fromkeys(declared, 0), **found} != declared:
+        errors.append(f"{path}: boxes do not match traffic_light_counts")
+
+
 def _validate_scene(scene, errors: list[str]) -> None:
     if not scene.path.is_dir():
         errors.append(f"{scene.scene_id}: scene path does not exist: {scene.path}")
@@ -660,6 +706,7 @@ def _validate_scene(scene, errors: list[str]) -> None:
     _validate_semantic_classes(scene, has_semantics, errors)
     _validate_box_coverage(scene, samples, scene_doc, errors)
     _validate_sensor_box_coverage(scene, samples, errors)
+    _validate_traffic_lights(scene, samples, scene_doc, errors)
 
 
 def main() -> None:

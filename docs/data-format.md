@@ -35,6 +35,7 @@ fzi-aura/
         boxes_3d_sensor_frame/<sensor_id>/boxes_3d.jsonl
         semantic/<sensor_id>/*.label
         semantic/classes.json
+        traffic_lights.jsonl
       ego/poses.parquet
       ego/vehicle_signals.parquet
 ```
@@ -66,7 +67,7 @@ calibration, annotation, and ego-data files.
 
 - `timestamp_ns` and `frame_index`
 - camera, LiDAR, and radar paths for that frame
-- 3D-box and semantic-label availability
+- 3D-box, semantic-label, and traffic-light availability
 - the ego pose at the frame timestamp
 - the matching row in `ego/vehicle_signals.parquet`
 
@@ -197,6 +198,25 @@ cloud, labels = frame.load_lidar_semantic_pair(
 
 `labels/semantic/classes.json` provides the semantic ID-to-name mapping,
 detection categories, and label-array description for the scene.
+
+## Traffic lights
+
+[Traffic light annotations](https://huggingface.co/datasets/fzi-forschungszentrum-informatik/FZI-AURA#traffic-lights)
+cover all eight cameras at 10 Hz. After sunset, only fully reviewed images are
+annotated.
+
+`labels/traffic_lights.jsonl` stores 2D boxes, phases, and pictograms.
+`labels.traffic_light_counts` in `samples.jsonl` gives the number of boxes for
+each annotated image. Images with nothing to label have no row in
+`traffic_lights.jsonl`.
+
+`light_id` links observations of the same light across cameras and frames
+within a drive. When available, `approx_position_base_link_m` gives the
+approximate 3D position in meters relative to `base_link`.
+
+`fully_reviewed` is `true` if a person checked the whole image, and
+`tier: "manual"` if a person checked the box. `ignore_regions` mark uncertain
+detections that should not be treated as background.
 
 ## Calibration and coordinate frames
 

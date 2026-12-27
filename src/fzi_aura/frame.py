@@ -77,6 +77,13 @@ class FZIAURAFrame:
         )
 
     @property
+    def traffic_light_counts(self) -> dict[str, int]:
+        """Box count for each annotated camera image in this frame."""
+        if not self.availability.allows_base():
+            return {}
+        return dict(self.sample_dict["labels"].get("traffic_light_counts", {}))
+
+    @property
     def annotation_types(self) -> tuple[str, ...]:
         types = []
         if self.has_boxes_3d:
@@ -276,6 +283,34 @@ class FZIAURAFrame:
                 f"{len(boxes)} matching boxes at timestamp_ns={self.timestamp_ns}."
             )
         return boxes
+
+    def load_traffic_lights(self, camera_id: str) -> Optional[dict[str, Any]]:
+        """Return the 2D traffic lights of a camera image, or None if it is unlabeled."""
+        scene = self._require_scene()
+        if "traffic_light_images" not in scene.load_metadata().get("counts", {}):
+            raise AnnotationNotFoundError(
+                "This copy of the dataset has no traffic lights. "
+                "Update it with: fzi-aura-update <dataset root>"
+            )
+        count = self.traffic_light_counts.get(camera_id)
+        if count is None:
+            return None
+        # Images without any annotation have no row in the label file.
+        labels = scene._traffic_lights_at(self.frame_index, camera_id) or {
+            "timestamp_ns": self.timestamp_ns,
+            "frame_index": self.frame_index,
+            "camera_id": camera_id,
+            "image_path": self.sample_dict["cameras"][camera_id],
+            "fully_reviewed": False,
+            "boxes": [],
+            "ignore_regions": [],
+        }
+        if len(labels["boxes"]) != count:
+            raise FZIAURAError(
+                f"Scene {self.scene_id} frame {self.frame_index} camera {camera_id!r}: "
+                f"expected {count} traffic lights, found {len(labels['boxes'])}"
+            )
+        return labels
 
     def load_semantics(self, sensor_id: str) -> SemanticLabels:
         path = self.semantic_path(sensor_id)
