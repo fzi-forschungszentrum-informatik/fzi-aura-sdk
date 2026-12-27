@@ -51,7 +51,7 @@ dataset = FZIAURADataset(os.environ["FZI_AURA_ROOT"], split="train")
 
 | Layer | Contents |
 | --- | --- |
-| `base_keyframes` | Scene metadata, indexes, calibration, ego poses, vehicle signals, 3D boxes, semantic labels, and class metadata |
+| `base_keyframes` | Scene metadata, indexes, calibration, ego poses, vehicle signals, 3D boxes, semantic labels, traffic lights, and class metadata |
 | `camera_keyframes` | Camera images at annotation keyframes |
 | `lidar_motion_compensated_keyframes` | Motion-compensated LiDAR at annotation keyframes |
 | `lidar_raw_keyframes` | Raw LiDAR at annotation keyframes |

@@ -223,6 +223,10 @@ class FZIAURADataset:
                 int(row.get("counts", {}).get("semantic_lidar_frames", 0))
                 for row in self._selected_rows
             ),
+            "traffic_light_boxes": sum(
+                int(row.get("counts", {}).get("traffic_light_boxes", 0))
+                for row in self._selected_rows
+            ),
         }
         return {
             "split": self.split,

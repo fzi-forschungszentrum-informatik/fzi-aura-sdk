@@ -12,7 +12,7 @@ from .availability import DatasetAvailability, is_keyframe_sample
 from .boxes import Box3D, BoxCollection, box_from_row
 from .calibration import Calibration
 from .contract import require_format_version, validate_lidar_stage
-from .errors import CalibrationError, FZIAURAError
+from .errors import AnnotationNotFoundError, CalibrationError, FZIAURAError
 from .geometry import invert_transform, transform_matrix, transform_points
 from .io import (
     iter_jsonl,
@@ -24,6 +24,7 @@ from .io import (
 )
 from .pointcloud import AccumulatedPointCloud
 
+TRAFFIC_LIGHTS_PATH = Path("labels/traffic_lights.jsonl")
 VEHICLE_SIGNALS_PATH = Path("ego/vehicle_signals.parquet")
 OPTIONAL_VEHICLE_SIGNAL_COLUMNS = frozenset({"visibility"})
 
@@ -74,6 +75,7 @@ class FZIAURAScene:
         self._calibration: Optional[Calibration] = None
         self._box_offset_cache: dict[Path, _BoxFileIndex] = {}
         self._sensor_box_paths: Optional[dict[str, Path]] = None
+        self._traffic_light_ranges: Optional[dict[tuple, tuple[int, int]]] = None
         self._parquet_cache: dict[tuple[str, Optional[tuple[str, ...]]], Any] = {}
         self._parquet_columns_cache: dict[str, frozenset[str]] = {}
         self._vehicle_signals_bulk_cache: dict[Optional[tuple[str, ...]], Any] = {}
@@ -504,6 +506,20 @@ class FZIAURAScene:
         if sensor_path is None:
             return BoxCollection([], frame, int(timestamp_ns))
         return self._boxes_at_path(sensor_path, timestamp_ns, frame, sensor_id)
+
+    def _traffic_lights_at(
+        self, frame_index: int, camera_id: str
+    ) -> Optional[dict[str, Any]]:
+        path = self.path / TRAFFIC_LIGHTS_PATH
+        if self._traffic_light_ranges is None:
+            if not path.is_file():
+                raise AnnotationNotFoundError(f"Missing traffic-light labels: {path}")
+            self._traffic_light_ranges = {
+                (row["frame_index"], row["camera_id"]): (start_offset, end_offset)
+                for _, start_offset, end_offset, row in iter_jsonl_binary(path)
+            }
+        offsets = self._traffic_light_ranges.get((frame_index, camera_id))
+        return None if offsets is None else load_jsonl_range(path, *offsets)
 
     def tracks(self, category: Optional[str] = None) -> dict[str, list]:
         tracks: dict[str, list] = {}

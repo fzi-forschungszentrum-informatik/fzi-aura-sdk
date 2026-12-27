@@ -88,11 +88,12 @@ export FZI_AURA_ROOT=/data/fzi-aura
 See [Downloading FZI-AURA](https://github.com/fzi-forschungszentrum-informatik/fzi-aura-sdk/blob/main/docs/downloading.md) for layer selection, archive
 retention, verification, parallel extraction, and archive mounting.
 
-## Update an existing 1.0.1 download
+## Update an existing download
 
-If you already have FZI-AURA 1.0.1, you can update it in place without
-re-downloading the dataset (797 MB download). This works whether you kept the
-TAR archives or deleted them after extraction.
+If you already have FZI-AURA 1.0.1 or later, you can update it in place without
+re-downloading the dataset. The update from 1.0.1 to 1.0.2 is a 797 MB download,
+and the update to 1.0.3, which adds the traffic lights, is 272 MB. This works
+whether you kept the TAR archives or deleted them after extraction.
 
 ```bash
 python -m pip install -U "fzi-aura[download]>=1.0.2"
@@ -173,6 +174,12 @@ cloud, labels = semantic_frame.load_lidar_semantic_pair(
 )
 ```
 
+Load 2D traffic lights for a camera image:
+
+```python
+labels = frame.load_traffic_lights("front_medium")
+```
+
 ## Data conventions
 
 - Sensor data and 3D boxes can be transformed through the ROS `base_link`
@@ -211,7 +218,8 @@ annotations, calibration, and point-label alignment.
   scene, and frame access
 - [`notebooks/01_sensor_data_and_pcd_fields.ipynb`](https://github.com/fzi-forschungszentrum-informatik/fzi-aura-sdk/blob/main/notebooks/01_sensor_data_and_pcd_fields.ipynb): camera, LiDAR, radar, and PCD fields
 - [`notebooks/02_annotations_calibration_projection.ipynb`](https://github.com/fzi-forschungszentrum-informatik/fzi-aura-sdk/blob/main/notebooks/02_annotations_calibration_projection.ipynb):
-  boxes, semantic labels, calibration, projection, and point-cloud fusion
+  boxes, traffic lights, semantic labels, calibration, projection, and
+  point-cloud fusion
 - [`notebooks/03_context_vehicle_state_and_trajectories.ipynb`](https://github.com/fzi-forschungszentrum-informatik/fzi-aura-sdk/blob/main/notebooks/03_context_vehicle_state_and_trajectories.ipynb):
   context, vehicle state, ego motion, and object trajectories
 

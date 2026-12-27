@@ -77,6 +77,11 @@ class FZIAURAFrame:
         )
 
     @property
+    def traffic_light_counts(self) -> dict[str, int]:
+        """Number of traffic lights per camera; unlabeled cameras are left out."""
+        return dict(self.sample_dict["labels"].get("traffic_light_counts", {}))
+
+    @property
     def annotation_types(self) -> tuple[str, ...]:
         types = []
         if self.has_boxes_3d:
@@ -276,6 +281,20 @@ class FZIAURAFrame:
                 f"{len(boxes)} matching boxes at timestamp_ns={self.timestamp_ns}."
             )
         return boxes
+
+    def load_traffic_lights(self, camera_id: str) -> Optional[dict[str, Any]]:
+        """Return the 2D traffic lights of a camera image, or None if it is unlabeled."""
+        scene = self._require_scene()
+        if "traffic_light_images" not in scene.load_metadata().get("counts", {}):
+            raise AnnotationNotFoundError(
+                "This copy of the dataset has no traffic lights. "
+                "Update it with: fzi-aura-update <dataset root>"
+            )
+        if camera_id not in self.traffic_light_counts:
+            return None
+        labels = scene._traffic_lights_at(self.frame_index, camera_id)
+        # Images without any traffic light have no row in the label file.
+        return labels or {"boxes": [], "ignore_regions": [], "human_boxes": None}
 
     def load_semantics(self, sensor_id: str) -> SemanticLabels:
         path = self.semantic_path(sensor_id)

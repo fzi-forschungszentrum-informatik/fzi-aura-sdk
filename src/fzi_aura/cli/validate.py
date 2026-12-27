@@ -456,6 +456,39 @@ def _validate_sensor_box_coverage(
         )
 
 
+def _validate_traffic_lights(
+    scene, samples: list[dict], scene_doc: dict, errors: list[str]
+) -> None:
+    relative = scene_doc.get("paths", {}).get("traffic_lights")
+    expected = {
+        (sample.get("frame_index"), camera_id): count
+        for sample in samples
+        for camera_id, count in sample.get("labels", {})
+        .get("traffic_light_counts", {})
+        .items()
+    }
+    if relative is None:
+        if expected:
+            errors.append(
+                f"{scene.scene_id}: scene.json paths.traffic_lights is missing"
+            )
+        return
+    path = scene.path / relative
+    if not path.is_file():
+        return  # already reported with the other scene paths
+    try:
+        actual = {
+            (row["frame_index"], row["camera_id"]): len(row["boxes"])
+            for _, _, _, row in iter_jsonl_binary(path)
+        }
+    except (KeyError, TypeError, ValueError) as exc:
+        errors.append(f"{path}: unreadable traffic-light file: {exc}")
+        return
+    # Labeled images without any traffic light have no row.
+    if {**dict.fromkeys(expected, 0), **actual} != expected:
+        errors.append(f"{path}: boxes do not match traffic_light_counts")
+
+
 def _validate_scene(scene, errors: list[str]) -> None:
     if not scene.path.is_dir():
         errors.append(f"{scene.scene_id}: scene path does not exist: {scene.path}")
@@ -660,6 +693,7 @@ def _validate_scene(scene, errors: list[str]) -> None:
     _validate_semantic_classes(scene, has_semantics, errors)
     _validate_box_coverage(scene, samples, scene_doc, errors)
     _validate_sensor_box_coverage(scene, samples, errors)
+    _validate_traffic_lights(scene, samples, scene_doc, errors)
 
 
 def main() -> None:

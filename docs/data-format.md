@@ -35,6 +35,7 @@ fzi-aura/
         boxes_3d_sensor_frame/<sensor_id>/boxes_3d.jsonl
         semantic/<sensor_id>/*.label
         semantic/classes.json
+        traffic_lights.jsonl
       ego/poses.parquet
       ego/vehicle_signals.parquet
 ```
@@ -66,7 +67,7 @@ calibration, annotation, and ego-data files.
 
 - `timestamp_ns` and `frame_index`
 - camera, LiDAR, and radar paths for that frame
-- 3D-box and semantic-label availability
+- 3D-box, semantic-label, and traffic-light availability
 - the ego pose at the frame timestamp
 - the matching row in `ego/vehicle_signals.parquet`
 
@@ -197,6 +198,63 @@ cloud, labels = frame.load_lidar_semantic_pair(
 
 `labels/semantic/classes.json` provides the semantic ID-to-name mapping,
 detection categories, and label-array description for the scene.
+
+## Traffic lights
+
+2D traffic lights are labeled in the camera images at 10 Hz, independently of the
+annotation keyframes. `labels.traffic_light_counts` in `samples.jsonl` gives the
+number of boxes for each labeled camera image. Zero means that no light was
+found, and a camera that is not listed is unlabeled.
+
+`labels/traffic_lights.jsonl` has one line per camera image with annotations.
+Labeled images without any light are left out. This line is shortened:
+
+```json
+{
+  "timestamp_ns": 1748241769800000000,
+  "frame_index": 3,
+  "camera_id": "front_medium",
+  "image_path": "camera/front_medium/1748241769_800000660.jpg",
+  "boxes": [
+    {
+      "bbox_xyxy": [1819.5, 293.0, 1868.5, 414.0],
+      "category": "circle_red",
+      "pictogram": "circle",
+      "phase": "red",
+      "light_id": "2025-05-26-06-09-06_101:0",
+      "tier": "manual",
+      "approx_position_base_link_m": [13.04, -6.31, 3.34]
+    }
+  ],
+  "ignore_regions": [],
+  "human_boxes": [
+    {
+      "bbox_xyxy": [1819.5, 293.0, 1868.5, 414.0],
+      "category": "circle_red",
+      "pictogram": "circle",
+      "phase": "red"
+    }
+  ]
+}
+```
+
+- `boxes` combines human and automatic labels. `tier` is `manual`, `high`,
+  `medium`, or `low`.
+- `human_boxes` holds the original annotations of images reviewed in full by a
+  person and is `null` for all other images.
+- `ignore_regions` may contain an unlabeled light. Do not use them as background
+  in training.
+- `light_id` identifies a light across cameras and time within one drive.
+
+The [dataset card](https://huggingface.co/datasets/fzi-forschungszentrum-informatik/FZI-AURA#traffic-lights)
+describes all fields. The SDK returns the labels of one image, or `None` if it is
+unlabeled:
+
+```python
+labels = frame.load_traffic_lights("front_medium")
+if labels is not None:
+    boxes = labels["boxes"]
+```
 
 ## Calibration and coordinate frames
 
