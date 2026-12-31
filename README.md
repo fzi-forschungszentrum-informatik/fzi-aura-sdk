@@ -173,6 +173,12 @@ cloud, labels = semantic_frame.load_lidar_semantic_pair(
 )
 ```
 
+Load traffic light annotations for a camera image:
+
+```python
+traffic_lights = frame.load_traffic_lights("front_medium")
+```
+
 ## Data conventions
 
 - Sensor data and 3D boxes can be transformed through the ROS `base_link`
@@ -181,8 +187,8 @@ cloud, labels = semantic_frame.load_lidar_semantic_pair(
   `cloud.field_names` before selecting fields.
 - Semantic labels follow LiDAR point order. Use
   `load_lidar_semantic_pair(...)` to load and check the pair together.
-- The sample stream runs at 10 Hz and annotations are provided on 2 Hz
-  keyframes. An annotated frame may contain zero boxes.
+- The sample stream runs at 10 Hz. 3D boxes and semantic LiDAR annotations
+  use 2 Hz keyframes. An annotated frame may contain zero boxes.
 - Object IDs identify tracks within one scene.
 
 The notebooks cover calibration, coordinate transforms, camera projection, ego
@@ -211,7 +217,8 @@ annotations, calibration, and point-label alignment.
   scene, and frame access
 - [`notebooks/01_sensor_data_and_pcd_fields.ipynb`](https://github.com/fzi-forschungszentrum-informatik/fzi-aura-sdk/blob/main/notebooks/01_sensor_data_and_pcd_fields.ipynb): camera, LiDAR, radar, and PCD fields
 - [`notebooks/02_annotations_calibration_projection.ipynb`](https://github.com/fzi-forschungszentrum-informatik/fzi-aura-sdk/blob/main/notebooks/02_annotations_calibration_projection.ipynb):
-  boxes, semantic labels, calibration, projection, and point-cloud fusion
+  boxes, traffic lights, semantic labels, calibration, projection, and
+  point-cloud fusion
 - [`notebooks/03_context_vehicle_state_and_trajectories.ipynb`](https://github.com/fzi-forschungszentrum-informatik/fzi-aura-sdk/blob/main/notebooks/03_context_vehicle_state_and_trajectories.ipynb):
   context, vehicle state, ego motion, and object trajectories
 

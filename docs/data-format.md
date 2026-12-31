@@ -35,6 +35,7 @@ fzi-aura/
         boxes_3d_sensor_frame/<sensor_id>/boxes_3d.jsonl
         semantic/<sensor_id>/*.label
         semantic/classes.json
+        traffic_lights.jsonl
       ego/poses.parquet
       ego/vehicle_signals.parquet
 ```
@@ -66,7 +67,7 @@ calibration, annotation, and ego-data files.
 
 - `timestamp_ns` and `frame_index`
 - camera, LiDAR, and radar paths for that frame
-- 3D-box and semantic-label availability
+- 3D-box, semantic-label, and traffic-light availability
 - the ego pose at the frame timestamp
 - the matching row in `ego/vehicle_signals.parquet`
 
@@ -197,6 +198,48 @@ cloud, labels = frame.load_lidar_semantic_pair(
 
 `labels/semantic/classes.json` provides the semantic ID-to-name mapping,
 detection categories, and label-array description for the scene.
+
+## Traffic lights
+
+`labels/traffic_lights.jsonl` contains 2D bounding boxes of traffic lights for
+all eight cameras at 10 Hz. The annotations cover traffic lights for road
+vehicles. Signals intended for pedestrians, cyclists or trains are outside the
+annotation scope.
+
+The labels are a mix of human annotations and machine-generated pseudo-labels.
+Load them for one camera image with:
+
+```python
+traffic_lights = frame.load_traffic_lights("front_medium")
+```
+
+Each line represents one image and stores its bounding boxes in `boxes`.
+
+| Field | Meaning |
+| --- | --- |
+| `bbox_xyxy` | Bounding box corners `[x_min, y_min, x_max, y_max]` in image pixels |
+| `phase` | `red`, `red_yellow`, `yellow`, `green` or `off` |
+| `pictogram` | Lens symbol, such as `circle` or `arrow_left`. Can be `null` for lights that are off |
+| `category` | Pictogram and phase combined, such as `arrow_left_red`, or `off` |
+| `light_id` | Links observations of the same light across cameras, frames and consecutive scenes of a recording |
+| `approx_position_base_link_m` | Approximate 3D position in meters in `base_link`, or `null` if unavailable |
+| `tier` | `manual` if a person checked the box. `high`, `medium` and `low` indicate confidence tiers for pseudo-labels |
+| `phase_confidence` | Confidence score for the assigned phase |
+| `pictogram_confidence` | Confidence score for the assigned pictogram |
+| `detector_score` | Detection score of the object detector, or `null` if unavailable |
+
+After a gap in the recording, the same light can get a new `light_id`.
+
+`fully_reviewed` is `true` if a person checked the whole image. After sunset,
+only fully reviewed images are annotated. `ignore_regions` mark uncertain
+detections that should not be treated as background.
+
+`labels.traffic_light_counts` in `samples.jsonl` gives the number of boxes for
+each annotated image, including images with zero boxes. Images without boxes
+or ignore regions may have no row in `traffic_lights.jsonl`.
+
+To download all corresponding images, select both `camera_keyframes` and
+`camera_nonkeyframes`.
 
 ## Calibration and coordinate frames
 

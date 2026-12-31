@@ -1173,6 +1173,82 @@ def test_box_offset_index_rejects_corrupt_order_frame_and_count(tmp_path):
     assert any("boxes_3d_count=2" in error for error in errors)
 
 
+def _add_traffic_lights(root: Path) -> Path:
+    scene_path = root / "scenes" / "scene_0"
+    scene = json.loads((scene_path / "scene.json").read_text())
+    scene["counts"] = {"traffic_light_boxes": 1, "traffic_light_images": 2}
+    scene["paths"]["traffic_lights"] = "labels/traffic_lights.jsonl"
+    _write_json(scene_path / "scene.json", scene)
+    samples_path = scene_path / "samples.jsonl"
+    samples = [json.loads(line) for line in samples_path.read_text().splitlines()]
+    samples[0]["cameras"]["rear"] = "camera/rear/100.jpg"
+    rear = scene_path / "camera/rear/100.jpg"
+    rear.parent.mkdir(exist_ok=True)
+    rear.write_bytes((scene_path / "camera/front/100.jpg").read_bytes())
+    samples[0]["labels"]["traffic_light_counts"] = {"front": 1, "rear": 0}
+    _write_jsonl(samples_path, samples)
+    labels_path = scene_path / "labels" / "traffic_lights.jsonl"
+    row = {
+        "timestamp_ns": 100,
+        "frame_index": 0,
+        "camera_id": "front",
+        "image_path": "camera/front/100.jpg",
+        "fully_reviewed": True,
+        "boxes": [{"bbox_xyxy": [1, 2, 3, 4], "phase": "green"}],
+        "ignore_regions": [],
+    }
+    _write_jsonl(labels_path, [row])
+    return labels_path
+
+
+def test_load_traffic_lights(tmp_path):
+    root = make_dataset(tmp_path)
+    with pytest.raises(AnnotationNotFoundError, match="fzi-aura-update"):
+        FZIAURADataset(root)[0][0].load_traffic_lights("front")
+
+    _add_traffic_lights(root)
+    scene = FZIAURADataset(root)[0]
+    assert scene[0].traffic_light_counts == {"front": 1, "rear": 0}
+    front = scene[0].load_traffic_lights("front")
+    assert front["boxes"][0]["phase"] == "green"
+    rear = scene[0].load_traffic_lights("rear")
+    assert rear.keys() == front.keys()
+    assert rear["boxes"] == [] and not rear["fully_reviewed"]
+    assert scene[0].load_traffic_lights("side") is None
+    assert scene[1].load_traffic_lights("front") is None
+
+
+def test_missing_traffic_lights_are_reported(tmp_path):
+    from fzi_aura.cli.validate import _validate_scene
+
+    root = make_dataset(tmp_path)
+    labels_path = _add_traffic_lights(root)
+    errors = []
+    _validate_scene(FZIAURADataset(root)[0], errors)
+    assert errors == []
+
+    row = json.loads(labels_path.read_text())
+    _write_jsonl(labels_path, [row, row])
+    _validate_scene(FZIAURADataset(root)[0], errors)
+    assert len(errors) == 1 and "duplicate row" in errors[0]
+
+    errors = []
+    _write_jsonl(labels_path, [])
+    scene = FZIAURADataset(root)[0]
+    with pytest.raises(FZIAURAError, match="expected 1 traffic lights"):
+        scene[0].load_traffic_lights("front")
+    _validate_scene(scene, errors)
+    assert any("traffic_light_counts" in error for error in errors)
+
+    samples_path = root / "scenes" / "scene_0" / "samples.jsonl"
+    samples = [json.loads(line) for line in samples_path.read_text().splitlines()]
+    samples[0]["labels"]["traffic_light_counts"] = None
+    _write_jsonl(samples_path, samples)
+    errors = []
+    _validate_scene(FZIAURADataset(root)[0], errors)
+    assert any("must be an object" in error for error in errors)
+
+
 def test_calibration_sensor_composition(tmpdir):
     path = Path(str(tmpdir)) / "calibration.json"
     _write_json(
