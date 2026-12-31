@@ -201,22 +201,45 @@ detection categories, and label-array description for the scene.
 
 ## Traffic lights
 
-[Traffic light annotations](https://huggingface.co/datasets/fzi-forschungszentrum-informatik/FZI-AURA#traffic-lights)
-cover all eight cameras at 10 Hz. After sunset, only fully reviewed images are
-annotated.
+`labels/traffic_lights.jsonl` contains 2D bounding boxes of traffic lights for
+all eight cameras at 10 Hz. The annotations cover traffic lights for road
+vehicles. Signals intended for pedestrians, cyclists or trains are outside the
+annotation scope.
 
-`labels/traffic_lights.jsonl` stores 2D boxes, phases, and pictograms.
-`labels.traffic_light_counts` in `samples.jsonl` gives the number of boxes for
-each annotated image. Images with nothing to label have no row in
-`traffic_lights.jsonl`.
+The labels are a mix of human annotations and machine-generated pseudo-labels.
+Load them for one camera image with:
 
-`light_id` links observations of the same light across cameras and frames
-within a drive. When available, `approx_position_base_link_m` gives the
-approximate 3D position in meters relative to `base_link`.
+```python
+traffic_lights = frame.load_traffic_lights("front_medium")
+```
 
-`fully_reviewed` is `true` if a person checked the whole image, and
-`tier: "manual"` if a person checked the box. `ignore_regions` mark uncertain
+Each line represents one image and stores its bounding boxes in `boxes`.
+
+| Field | Meaning |
+| --- | --- |
+| `bbox_xyxy` | Bounding box corners `[x_min, y_min, x_max, y_max]` in image pixels |
+| `phase` | `red`, `red_yellow`, `yellow`, `green` or `off` |
+| `pictogram` | Lens symbol, such as `circle` or `arrow_left`. Can be `null` for lights that are off |
+| `category` | Pictogram and phase combined, such as `arrow_left_red`, or `off` |
+| `light_id` | Links observations of the same light across cameras, frames and consecutive scenes of a recording |
+| `approx_position_base_link_m` | Approximate 3D position in meters in `base_link`, or `null` if unavailable |
+| `tier` | `manual` if a person checked the box. `high`, `medium` and `low` indicate confidence tiers for pseudo-labels |
+| `phase_confidence` | Confidence score for the assigned phase |
+| `pictogram_confidence` | Confidence score for the assigned pictogram |
+| `detector_score` | Detection score of the object detector, or `null` if unavailable |
+
+After a gap in the recording, the same light can get a new `light_id`.
+
+`fully_reviewed` is `true` if a person checked the whole image. After sunset,
+only fully reviewed images are annotated. `ignore_regions` mark uncertain
 detections that should not be treated as background.
+
+`labels.traffic_light_counts` in `samples.jsonl` gives the number of boxes for
+each annotated image, including images with zero boxes. Images without boxes
+or ignore regions may have no row in `traffic_lights.jsonl`.
+
+To download all corresponding images, select both `camera_keyframes` and
+`camera_nonkeyframes`.
 
 ## Calibration and coordinate frames
 
